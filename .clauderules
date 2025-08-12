@@ -1,0 +1,58 @@
+# .clauderules for mem-jq
+
+## Project Context
+This is a TypeScript MCP server that provides jq-based querying of Claude Code conversation history stored in ~/.claude/projects JSONL files.
+
+## Key Technical Patterns
+
+### MCP Server Development
+- Use `@modelcontextprotocol/sdk` for MCP protocol implementation
+- Single-tool servers are preferred over multi-tool complexity
+- Tool descriptions should include working query patterns and anti-patterns
+- Always test tools after changes by restarting Claude Code
+
+### jq Query Development
+- ALWAYS send data to jq as JSON array: `JSON.stringify(data)` not JSONL lines
+- Use type checking before property access: `select(.message.content | type == "string")`
+- Time-bound large queries: `select(.timestamp > "2025-08-10")`
+- Search with `tostring | test("keyword")` for varied content types
+- Avoid array indexing: use conditional logic instead
+
+### Data Structure Understanding
+- Claude Code JSONL contains mixed object types and primitive values
+- Message content can be string or array - always type check
+- Tool results are nested and require safe navigation
+- Project filtering significantly improves performance
+
+### Error Handling
+- Graceful degradation: continue on individual line parse failures
+- Connection timeouts are normal for very complex queries
+- Validate jq expressions before subprocess execution
+- Provide meaningful error messages for debugging
+
+### Performance Optimization
+- Limit result sets (default 100, max 1000)
+- Use project filtering to reduce dataset size
+- Remove noisy metadata (like always-present project lists)
+- Monitor for connection drops on complex operations
+
+## Development Workflow
+1. Make changes to src/index.ts
+2. Run `npm run build` to compile
+3. Restart Claude Code to pick up MCP server changes
+4. Test with simple queries first, then complex ones
+5. Update tool description based on real usage patterns
+
+## Testing Patterns
+- Start with basic filtering: `.[] | select(.type == "assistant")`
+- Test content extraction: `.[] | select(.message.content | type == "string")`
+- Verify time filtering: `.[] | select(.timestamp > "recent-date")`
+- Try aggregation: `group_by(.type) | map({type: .[0].type, count: length})`
+- Test with project filtering for performance
+
+## Memory Bank Updates
+When significant changes are made:
+- Update activeContext.md with current status and recent changes
+- Update progress.md with completed milestones
+- Update techContext.md with new dependencies or architecture changes
+- Update systemPatterns.md with new patterns discovered
